@@ -11,6 +11,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(software-renderer
     src/main.cpp
+    src/tga.cpp
 )
 
 target_include_directories(software-renderer PRIVATE include)
