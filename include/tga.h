@@ -38,16 +38,32 @@ struct Header
     ImageSpec       imageSpec;          // Image dimensions and format
 };
 
-enum {
+enum 
+{
     kOk = 0,
     kFileOpenError,
     kUnsupportedFormat,
+};
+
+struct Color
+{
+    std::byte b;
+    std::byte g;
+    std::byte r;
+
+    Color(int r, int g, int b)
+        : b(static_cast<std::byte>(b)),
+        g(static_cast<std::byte>(g)),
+        r(static_cast<std::byte>(r))
+    {
+    }
 };
 
 class Image
 {
 public:
     Image();
+    Image(int width, int height);
     ~Image() = default;
 
     Image(const Image&)             = delete;
@@ -60,6 +76,7 @@ public:
 
     std::span<const std::byte> GetData() const;
     void SetData(std::span<const std::byte> data);
+    void Set(unsigned int x, unsigned int y, const Color& color);
 
     int GetHeight() const;
     int GetWidth() const;

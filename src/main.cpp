@@ -5,37 +5,27 @@
 namespace
 {
 
-const std::string kImagePath{ "C:\\Users\\dmytro\\Downloads\\utc24.tga" };
+    const tga::Color kColorWhite(255, 255, 255);
+    const tga::Color kColorGreen(0, 255, 0);
+    const tga::Color kColorRed(0, 0, 255);
+    const tga::Color kColorBlue(255, 0, 0);
+    const tga::Color kColorYellow(0, 200, 255);
 
 } // namespace
 
 int main(int /*argc*/, char** /*argv*/)
 {
-    tga::Image img;
+    tga::Image img(64, 64);
 
-    if (img.Load(kImagePath) != tga::kOk)
-    {
-        std::cerr << "Failed to load image.\n";
-        return 1;
-    }
+    int ax = 7, ay = 3;
+    int bx = 12, by = 37;
+    int cx = 62, cy = 53;
 
-    std::cout << "Width: " << img.GetWidth() << "\nHeight: " << img.GetHeight() << '\n';
+    img.Set(ax, ay, kColorWhite);
+    img.Set(bx, by, kColorWhite);
+    img.Set(cx, cy, kColorWhite);
 
-    std::span<const std::byte> data = img.GetData();
-    std::vector<std::byte> pixels(data.begin(), data.end());
-
-    for (size_t i{0}; i + 2 < pixels.size(); i += 3)
-    {
-        if (i % 2 == 0) {
-            pixels[i] = std::byte{255};
-            pixels[i + 1] = std::byte{0};
-            pixels[i + 2] = std::byte{0};
-        }
-    }
-
-    img.SetData(pixels);
-
-    if (img.Save("C:\\Users\\dmytro\\Downloads\\utc24_mod.tga") != tga::kOk)
+    if (img.Save("C:\\Users\\dmytro\\Downloads\\result.tga") != tga::kOk)
     {
         std::cerr << "Failed to save image.\n";
         return 1;

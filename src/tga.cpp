@@ -1,5 +1,6 @@
 #include "tga.h"
 
+#include <cassert>
 #include <cstdio>
 #include <fstream>
 
@@ -28,7 +29,7 @@ ImageDesc parseImageDesc(std::uint8_t data)
 namespace tga
 {
 
-Image::Image()
+Image::Image(int width, int height)
     : m_header(
         Header{
             .idLength = 0,
@@ -38,13 +39,22 @@ Image::Image()
             .imageSpec = {
                 .xOrigin = 0,
                 .yOrigin = 0,
-                .width = 0,
-                .height = 0,
+                .width = static_cast<std::uint16_t>(width),
+                .height = static_cast<std::uint16_t>(height),
                 .pixelDepth = PixelDepth::kBgr,
                 .descriptor = 0,
             },
         }
     )
+{
+    if (width > 0 && height > 0)
+    {
+        m_data.assign(width * height * (PixelDepth::kBgr / 8), std::byte{ 0 });
+    }
+}
+
+Image::Image()
+    :Image(0, 0)
 {
 
 }
@@ -123,6 +133,20 @@ std::span<const std::byte> Image::GetData() const
 void Image::SetData(std::span<const std::byte> data) 
 {
     m_data.assign(data.begin(), data.end());
+}
+
+// 1 2 3 4 5 - 0
+// 6 7 9 9 10 - 1
+
+void Image::Set(unsigned int x, unsigned int y, const Color& color)
+{
+    assert(x < GetWidth() && y < GetHeight());
+
+    const std::size_t i = (static_cast<std::size_t>(y) * GetWidth() + x) * 3;
+
+    m_data[i] = color.b;
+    m_data[i + 1] = color.g;
+    m_data[i + 2] = color.r;
 }
 
 int Image::GetHeight() const
