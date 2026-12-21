@@ -38,6 +38,12 @@ struct Header
     ImageSpec       imageSpec;          // Image dimensions and format
 };
 
+enum {
+    kOk = 0,
+    kFileOpenError,
+    kUnsupportedFormat,
+};
+
 class Image
 {
 public:
@@ -49,8 +55,8 @@ public:
     Image(Image&&)                  = delete;
     Image& operator=(Image&&)       = delete;
 
-    void Save(std::string_view path);
-    void Load(std::string_view path);
+    int Save(std::string_view path);
+    int Load(std::string_view path);
 
     std::span<const std::byte> GetData() const;
     void SetData(std::span<const std::byte> data);

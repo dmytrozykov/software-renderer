@@ -1,12 +1,7 @@
 #include "tga.h"
 
-#include <cassert>
 #include <cstdio>
-#include <stdexcept>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <unistd.h>
+#include <fstream>
 
 namespace
 {
@@ -54,68 +49,70 @@ Image::Image()
 
 }
 
-void Image::Save(std::string_view path) 
+int Image::Save(std::string_view path) 
 {
-    int fd{-1};
-
-    if ((fd = open(path.data(), O_RDWR | O_CREAT, S_IRUSR | S_IWUSR)) == -1)
+    std::ofstream file(path.data(), std::ios::binary | std::ios::trunc);
+    if (!file)
     {
-        throw std::runtime_error("File cannot be opened");
+        return kFileOpenError;
     }
 
-    write(fd, &m_header, sizeof(Header));
-    write(fd, m_data.data(), m_data.size());
+    file.write(reinterpret_cast<const char*>(&m_header), 
+        static_cast<std::streamsize>(sizeof(m_header)));
+    file.write(reinterpret_cast<const char*>(m_data.data()),
+        static_cast<std::streamsize>(m_data.size()));
+
+    return kOk;
 }
 
-void Image::Load(std::string_view path)
+int Image::Load(std::string_view path)
 {
-    int fd{-1};
-
-    if ((fd = open(path.data(), O_RDONLY)) == -1)
+    std::ifstream file(path.data(), std::ios::binary);
+    if (!file)
     {
-        throw std::runtime_error("File cannot be opened");
+        return kFileOpenError;
     }
 
     Header header{};
-    read(fd, &header, sizeof(Header));
+    file.read(reinterpret_cast<char*>(&header),
+        static_cast<std::streamsize>(sizeof(header)));
 
     if (header._colorMapType != 0)
     {
-        throw std::runtime_error("Color maps are not supported");
+        return kUnsupportedFormat;
     }
 
     if (header.imageType != ImageType::kUncompressedTrueColor)
     {
-        throw std::runtime_error("Only uncompressed true color images are supported");
+        return kUnsupportedFormat;
     }
 
     ImageDesc imageDesc = parseImageDesc(header.imageSpec.descriptor);
 
     if (imageDesc.rightToLeft || imageDesc.topToBottom)
     {
-        throw std::runtime_error("Only images with bottom-left origins are supported");
+        return kUnsupportedFormat;
     }
 
     if (header.imageSpec.pixelDepth != PixelDepth::kBgr)
     {
-        throw std::runtime_error("Only BGR images are supported");
+        return kUnsupportedFormat;
     }
 
     m_header.imageSpec.width    = header.imageSpec.width;
     m_header.imageSpec.height   = header.imageSpec.height;
 
-    lseek(fd, header.idLength, SEEK_CUR);
+    file.seekg(header.idLength, std::ios::cur);
 
     auto dataSize  = static_cast<size_t>(
         header.imageSpec.width * header.imageSpec.height * (header.imageSpec.pixelDepth / 8)
     );
     m_data.resize(dataSize);
 
-    ssize_t r = read(fd, m_data.data(), dataSize);
-    if (static_cast<size_t>(r) != dataSize)
-    {
-        throw std::runtime_error("Failed to read file data");
-    }
+    file.read(reinterpret_cast<char*>(m_data.data()),
+        static_cast<std::streamsize>(dataSize));
+
+    return kOk;
 }
 
 std::span<const std::byte> Image::GetData() const

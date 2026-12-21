@@ -5,7 +5,7 @@
 namespace
 {
 
-const std::string kImagePath{"utc24.tga"};
+const std::string kImagePath{ "C:\\Users\\dmytro\\Downloads\\utc24.tga" };
 
 } // namespace
 
@@ -13,14 +13,10 @@ int main(int /*argc*/, char** /*argv*/)
 {
     tga::Image img;
 
-    try
+    if (img.Load(kImagePath) != tga::kOk)
     {
-        img.Load(kImagePath);
-    }
-    catch(const std::exception& e)
-    {
-        std::cerr << e.what() << '\n';
-        return -1;
+        std::cerr << "Failed to load image.\n";
+        return 1;
     }
 
     std::cout << "Width: " << img.GetWidth() << "\nHeight: " << img.GetHeight() << '\n';
@@ -39,7 +35,11 @@ int main(int /*argc*/, char** /*argv*/)
 
     img.SetData(pixels);
 
-    img.Save("stripes.tga");
+    if (img.Save("C:\\Users\\dmytro\\Downloads\\utc24_mod.tga") != tga::kOk)
+    {
+        std::cerr << "Failed to save image.\n";
+        return 1;
+    }
     
     return 0;
 }
